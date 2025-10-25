@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # 1. WAF Service (Frontnet)
+  waf-nginx-crs:
+    build: 
+      context: ./waf-nginx-crs
+      dockerfile: Dockerfile
+    container_name: waf_crs_front
+    # **สำคัญ:** แมปพอร์ต 80 ของ Host ไปยังพอร์ต 8080 ภายใน WAF Container
+    ports:
+      - "8088:8080" 
+    networks:
+      - frontnet
+      - backnet
+    depends_on:
+      - web-server 
+
+  # 2. Web Server Service (Backnet)
+  web-server:
+    build: 
+      context: ./web-server
+      dockerfile: Dockerfile
+    container_name: student_web_server
+    # ไม่เปิดเผยพอร์ต 80 ออกสู่ Host โดยตรง
+    networks:
+      - backnet
+    depends_on:
+      - db-server
+
+  # 3. DB Server Service (Backnet)
+  db-server:
+    image: mysql:latest
+    container_name: student_db_server
+    environment:
+      MYSQL_ROOT_PASSWORD: securepassword
+      MYSQL_DATABASE: studentdb
+    networks:
+      - backnet
+
+# การกำหนด Networks ตามสถาปัตยกรรม Frontnet/Backnet
+networks:
+  frontnet:
+    driver: bridge 
+  backnet:
+    driver: bridge
